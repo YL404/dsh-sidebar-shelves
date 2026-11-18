@@ -1525,13 +1525,6 @@ window.__ModuleLoader__.load({
       const [removeProject, setRemoveProject] = React.useState(null);
       const [toast, setToast] = React.useState(null);
       const [clock, bumpClock] = React.useReducer((n) => n + 1, 0);
-      // The pointer point is a zero-size rect; the Menu primitive clamps it to
-      // the viewport and follows scroll and resize while open.
-      const cardMenuRect = React.useCallback(() => {
-        const menu = cardMenuRef.current;
-        if (menu === null) return null;
-        return { left: menu.x, right: menu.x, top: menu.y, bottom: menu.y, width: 0, height: 0 };
-      }, []);
 
       React.useEffect(() => {
         const id = window.setInterval(bumpClock, 60000);
@@ -2346,8 +2339,12 @@ window.__ModuleLoader__.load({
             onClose: closeCardMenu,
             side: 'bottom',
             portal: true,
+            contextual: true,
             autoFocus: cardMenu?.keyboard === true,
-            getAnchorRect: cardMenuRect,
+            // DSH 0.2.2 replaced Menu.getAnchorRect with a client-viewport
+            // anchorPoint; a pointer gesture passes clientX/clientY, a keyboard
+            // open passes the row's rect origin, both in the same coordinates.
+            anchorPoint: cardMenu === null ? undefined : { x: cardMenu.x, y: cardMenu.y },
           }),
           toast === null
             ? null
@@ -2527,7 +2524,8 @@ window.__ModuleLoader__.load({
           onClose,
           side: 'bottom',
           portal: true,
-          getAnchorRect: () => anchorRef?.current?.getBoundingClientRect() ?? null,
+          // DSH 0.2.2 replaced Menu.getAnchorRect with an external anchor ref.
+          anchorRef,
         }),
         h(
           Modal,
